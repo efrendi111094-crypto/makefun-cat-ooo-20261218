@@ -39,6 +39,19 @@ def check_gate(text: str) -> list[str]:
         problems.append("text is only white space")
     if "\n" in text.strip():
         problems.append("text is not one line")
+    # A single visual line can still be spoiled without a newline:
+    # carriage returns and tabs break the one-line rendering, other
+    # control characters can corrupt the UTF-8 text for the judge,
+    # and leading/trailing or doubled spaces waste the 200-char
+    # budget on nothing. Reject all of them up front.
+    if text != text.strip():
+        problems.append("text has leading or trailing white space")
+    if "  " in text:
+        problems.append("text contains a double space")
+    for char in text:
+        if ord(char) < 32 or ord(char) == 127:
+            problems.append(f"text contains control character U+{ord(char):04X}")
+            break
     try:
         text.encode("utf-8")
     except UnicodeEncodeError:
